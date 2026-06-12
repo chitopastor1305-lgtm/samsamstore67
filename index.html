@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON PC ULTRA STORE</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+background:#0a0a0a;
+color:#fff;
+}
+
+header{
+background:#111;
+padding:15px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+border-bottom:2px solid #00ffcc;
+}
+
+h1{color:#00ffcc}
+
+.container{display:flex}
+
+.sidebar{
+width:260px;
+background:#151515;
+padding:10px;
+height:100vh;
+overflow:auto;
+}
+
+.main{
+flex:1;
+padding:15px;
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:15px;
+}
+
+.card{
+background:#1c1c1c;
+padding:10px;
+border-radius:10px;
+border:1px solid #222;
+}
+
+button{
+background:#00ffcc;
+border:none;
+padding:5px;
+cursor:pointer;
+margin-top:5px;
+}
+
+input,select{
+width:100%;
+margin-bottom:8px;
+padding:5px;
+background:#111;
+color:white;
+border:1px solid #333;
+}
+
+.cart{
+position:fixed;
+right:10px;
+bottom:10px;
+background:#111;
+padding:10px;
+width:220px;
+border:1px solid #00ffcc;
+}
+
+.small{font-size:12px;color:#aaa}
+
+.glow{
+text-shadow:0 0 10px #00ffcc;
+}
+
+hr{border:0;border-top:1px solid #333}
+</style>
+
+</head>
+
+<body>
+
+<header>
+<h1 class="glow">NEON PC ULTRA STORE</h1>
+<div>🛒 <span id="count">0</span></div>
+</header>
+
+<div class="container">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+
+<h3>🔎 Filtros</h3>
+<input id="search" placeholder="Buscar..." onkeyup="render()">
+
+<select id="filter" onchange="render()">
+<option value="all">Todo</option>
+<option value="pc">PCs</option>
+<option value="gpu">GPU</option>
+<option value="perif">Periféricos</option>
+</select>
+
+<hr>
+
+<h3>🧠 Configurador PC</h3>
+
+<select id="cpu">
+<option>Ryzen 5 7600</option>
+<option>Ryzen 7 7800X3D</option>
+<option>Intel i7 13700K</option>
+</select>
+
+<select id="gpu">
+<option>RTX 4060</option>
+<option>RTX 4070</option>
+<option>RTX 4090</option>
+</select>
+
+<input id="budget" placeholder="Presupuesto S/">
+
+<button onclick="buildPC()">Generar Build</button>
+
+<div class="small" id="ai">IA: esperando build basura 😈</div>
+
+<hr>
+
+<h3>⚔️ Comparador</h3>
+<select id="c1"></select>
+<select id="c2"></select>
+<button onclick="compare()">Comparar</button>
+
+<div id="compareBox" class="small"></div>
+
+<hr>
+
+<h3>➕ Admin</h3>
+<input id="n" placeholder="Nombre">
+<input id="p" placeholder="Precio">
+<select id="t">
+<option>pc</option>
+<option>gpu</option>
+<option>perif</option>
+</select>
+<button onclick="addProduct()">Agregar</button>
+
+</div>
+
+<!-- MAIN -->
+<div class="main" id="main"></div>
+
+</div>
+
+<!-- CART -->
+<div class="cart">
+<h4>Carrito</h4>
+<div id="cart"></div>
+</div>
+
+<script>
+
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+let products = [
+{name:"PC RTX 4070 Ultra", price:4800, type:"pc"},
+{name:"PC Ryzen 7800X3D Beast", price:6500, type:"pc"},
+{name:"RTX 4090", price:9000, type:"gpu"},
+{name:"RTX 4060", price:1600, type:"gpu"},
+{name:"Teclado Mecánico RGB", price:200, type:"perif"},
+{name:"Mouse Logitech G Pro", price:180, type:"perif"},
+{name:"Monitor 144Hz", price:850, type:"perif"},
+{name:"Headset HyperX", price:220, type:"perif"},
+{name:"Mousepad XL", price:60, type:"perif"}
+];
+
+function save(){
+localStorage.setItem("cart", JSON.stringify(cart));
+}
+
+function renderSelects(){
+let c1 = document.getElementById("c1");
+let c2 = document.getElementById("c2");
+
+c1.innerHTML="";
+c2.innerHTML="";
+
+products.forEach((p,i)=>{
+c1.innerHTML += `<option value="${i}">${p.name}</option>`;
+c2.innerHTML += `<option value="${i}">${p.name}</option>`;
+});
+}
+
+function render(){
+
+let main = document.getElementById("main");
+main.innerHTML="";
+
+let s = document.getElementById("search").value?.toLowerCase() || "";
+let f = document.getElementById("filter").value;
+
+products.forEach((p,i)=>{
+
+if((f=="all" || p.type==f) && p.name.toLowerCase().includes(s)){
+
+main.innerHTML += `
+<div class="card">
+<h4>${p.name}</h4>
+<p>S/ ${p.price}</p>
+<p class="small">${p.type}</p>
+
+<button onclick="add(${i})">Agregar</button>
+</div>
+`;
+}
+});
+
+document.getElementById("count").innerText = cart.length;
+
+let cartBox = document.getElementById("cart");
+cartBox.innerHTML = "";
+
+cart.forEach(c=>{
+cartBox.innerHTML += `<div>• ${c.name}</div>`;
+});
+
+renderSelects();
+}
+
+function add(i){
+cart.push(products[i]);
+save();
+render();
+}
+
+function buildPC(){
+let cpu = document.getElementById("cpu").value;
+let gpu = document.getElementById("gpu").value;
+let budget = document.getElementById("budget").value;
+
+let msg = "normalito";
+
+if(gpu.includes("4090")) msg="💀 estás minando Bitcoin emocional";
+else if(cpu.includes("7800X3D")) msg="🔥 máquina competitiva GOD";
+else msg="👍 PC promedio sin alma";
+
+document.getElementById("ai").innerText =
+`CPU:${cpu} GPU:${gpu} 💸${budget}\n${msg}`;
+}
+
+function compare(){
+let a = products[document.getElementById("c1").value];
+let b = products[document.getElementById("c2").value];
+
+document.getElementById("compareBox").innerHTML = `
+${a.name} vs ${b.name}<br>
+💰 ${a.price} vs ${b.price}<br>
+⚔️ ${a.price > b.price ? a.name+" más caro" : b.name+" más caro"}
+`;
+}
+
+function addProduct(){
+let n=document.getElementById("n").value;
+let p=parseInt(document.getElementById("p").value);
+let t=document.getElementById("t").value;
+
+products.push({name:n,price:p,type:t});
+render();
+}
+
+render();
+
+</script>
+
+</body>
+</html>
